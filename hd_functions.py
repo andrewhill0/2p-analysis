@@ -43,6 +43,9 @@ def pol2cart(rho, phi):
 
 
 def PVA_calc(F_array_in):
+
+    F_array_in = np.clip(F_array_in, 0, None)
+
     num_rois = len(F_array_in[0,:])
     glom_rads = [np.pi*-7/8,
                  np.pi*-5/8,
@@ -82,7 +85,7 @@ def low_pass_filter(signal_in, cutoff, sample_rate):
 def downsample_to_vols(signal_in, num_cycles):
     # Generate the interp1d function:
     f = interp1d(np.arange(len(signal_in)), signal_in, axis = 0, fill_value = 'extrapolate')
-    new_range = np.linspace(0, len(signal_in), num_cycles)
+    new_range = np.arange(num_cycles) * (len(signal_in) / num_cycles)
     interp_out = f(new_range)
 
     return interp_out
