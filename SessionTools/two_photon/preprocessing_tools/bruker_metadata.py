@@ -104,23 +104,34 @@ def read_main_xml(fname):
              'y': indexed_value('micronsPerPixel', 'YAxis', float),
              'z': indexed_value('micronsPerPixel', 'ZAxis', float),
              }
-             
-    for i in range(3):
-        _elem = indexed_value('laserPower', i, float, required=True, description=True)
-        data['laser_power'][_elem[1]]=_elem[0]
+
+    # 261023: Changed this because new PrairieView .xml outputs don't use key=0,1,2 but GUIDs.       
+    laser_elems = mdata_root.findall('.//PVStateValue[@key="laserPower"]/IndexedValue')
+    if not laser_elems:
+        raise MetadataError('Could not find required key laserPower')
+
+    for elem in laser_elems:
+        data['laser_power'][elem.attrib['description']] = float(elem.attrib['value'])
+    ##
 
     data['frame_period'] = state_value('framePeriod', float)
     data['line_period'] = state_value('scanLinePeriod', float)
     
     data['optical_zoom'] = state_value('opticalZoom', float)
-    
-    data['pmts'] = {0: indexed_value('pmtGain', 0, float),
-           1: indexed_value('pmtGain', 1, float)}
-    
-    data['preamp_filter'] = state_value('preampFilter')
-    preamp_subindex = mdata_root.find('.//PVStateValue[@key="preampOffset"]/SubindexedValues[@index="0"]')
-    data['preamp_offsets'] = {0: preamp_subindex.find('.//SubindexedValue[@subindex="0"]').attrib['value'],
-                              1: preamp_subindex.find('.//SubindexedValue[@subindex="1"]').attrib['value']}
+
+    # 261023: Same thing.
+    pmt_elems = mdata_root.findall('.//PVStateValue[@key="pmtGain"]/IndexedValue')
+    if not pmt_elems:
+        raise MetadataError('Could not find required key pmtGain')
+
+    data['pmts'] = {i: float(elem.attrib['value']) for i, elem in enumerate(pmt_elems)}
+    ##
+
+    # 261023: These keys are no longer in the PrairieView metadata XML:
+    # data['preamp_filter'] = state_value('preampFilter')
+    # preamp_subindex = mdata_root.find('.//PVStateValue[@key="preampOffset"]/SubindexedValues[@index="0"]')
+    # data['preamp_offsets'] = {0: preamp_subindex.find('.//SubindexedValue[@subindex="0"]').attrib['value'],
+    #                          1: preamp_subindex.find('.//SubindexedValue[@subindex="1"]').attrib['value']}
     
     
     # get all frame times 
@@ -168,8 +179,10 @@ def read_vr_xml(fname):
     data['acquisition_rate'] = int(voltage_root.find('Experiment/Rate').text) # Hz
     data['acquisition_time'] = int(voltage_root.find('Experiment/AcquisitionTime').text) # ms
     data['num_samples_acquired'] = int(voltage_root.find('SamplesAcquired').text)
-    data['trigger'] = voltage_root.find('Experiment/Trigger').text
-    data['trigger_count'] = int(voltage_root.find('Experiment/TriggerCount').text)
+    
+    # Commented out 261023 because throwing an error w/ new PrairieView XML files.
+    #data['trigger'] = voltage_root.find('Experiment/Trigger').text
+    #data['trigger_count'] = int(voltage_root.find('Experiment/TriggerCount').text)
     
     return data
 
